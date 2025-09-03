@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mosaic Crochet Pattern Designer</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css" />
+</head>
+
+<body>
+    <div id="app">
+        <header>
+            <h1>Mosaic Crochet Pattern Designer</h1>
+        </header>
+
+        <!-- Palette Section -->
+        <section class="palette-section">
+            <h2>Color Palette</h2>
+            <div class="palette-container">
+                <div v-for="(color, index) in palette" :key="index" class="palette-item">
+                    <input type="color" v-model="color.value" @input="validateColorChange(index, $event)" />
+                    <button @click="removeColor(index)" :disabled="isColorInUse(index)"
+                        :title="isColorInUse(index) ? 'Color in use, cannot remove' : 'Remove color'">
+                        ✕
+                    </button>
+                </div>
+                <button @click="addColor" class="add-color-btn">+ Add Color</button>
+            </div>
+            <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+        </section>
+
+        <!-- Grid Controls -->
+        <section class="grid-controls">
+            <h2>Grid Controls</h2>
+            <div class="grid-size-display">
+                Size: {{ gridWidth }} × {{ gridHeight }}
+            </div>
+            <div class="button-group">
+                <button @click="addRowTop" :disabled="gridHeight >= MAX_HEIGHT">Add Row to Top</button>
+                <button @click="removeRowTop" :disabled="gridHeight <= MIN_HEIGHT">Remove Row from Top</button>
+                <button @click="addColumnRight" :disabled="gridWidth >= MAX_WIDTH">Add Column to Right</button>
+                <button @click="removeColumnRight" :disabled="gridWidth <= MIN_WIDTH">Remove Column from Right</button>
+                <button @click="addColumnLeft" :disabled="gridWidth >= MAX_WIDTH">Add Column to Left</button>
+                <button @click="removeColumnLeft" :disabled="gridWidth <= MIN_WIDTH">Remove Column from Left</button>
+            </div>
+        </section>
+
+        <!-- Pattern Grid -->
+        <!-- Pattern Grid -->
+        <section class="pattern-grid-section">
+            <h2>Pattern Grid</h2>
+            <div class="grid-container">
+                <table class="pattern-table">
+                    <!-- Column headers -->
+                    <thead>
+                        <tr>
+                            <th class="corner-cell"></th> <!-- Empty corner cell -->
+                            <th v-for="col in gridWidth" :key="col" class="column-header">{{ col }}</th>
+                            <th class="color-header"></th> <!-- Empty cell for color selectors column -->
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <!-- Grid rows -->
+                        <tr v-for="row in gridHeight" :key="row">
+                            <!-- Row number -->
+                            <td class="row-label">{{ gridHeight - row + 1 }}</td>
+
+                            <!-- Grid cells in this row -->
+                            <td v-for="col in gridWidth" :key="col" :class="{ 'grid-cell': true, 'top-row': row === 1 }"
+                                :style="getCellStyle(cells[(row-1) * gridWidth + (col-1)])"
+                                @click="toggleCell((row-1) * gridWidth + (col-1))">
+                                {{ cells[(row-1) * gridWidth + (col-1)].toggled ? '↓' : '' }}
+                            </td>
+
+                            <!-- Row color selector -->
+                            <td class="row-color-cell">
+                                <select v-model="rowColors[row-1]" class="color-select">
+                                    <option v-for="(color, colorIndex) in palette" :key="colorIndex" :value="colorIndex"
+                                        :style="{backgroundColor: color.value}" class="color-option">
+                                        &nbsp;
+                                    </option>
+                                </select>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- Vue 3 via CDN (no build tools needed) -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js" crossorigin="anonymous"></script>
+    <!-- Your app code -->
+    <script src="./main.js"></script>
+</body>
+
+</html>
