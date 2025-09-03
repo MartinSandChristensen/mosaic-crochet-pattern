@@ -67,6 +67,11 @@ section {
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
+.pattern-grid-section {
+    display: flex;
+    flex-direction: column;
+}
+
 /* Palette Section */
 .palette-container {
     display: flex;
@@ -154,7 +159,12 @@ section {
 /* Pattern Grid */
 .grid-container {
     margin-top: 1.5rem;
-    overflow-x: auto;
+    overflow: auto;
+    max-height: 70vh;
+    /* Limit height for vertical scrolling */
+    max-width: 100%;
+    /* Ensure it doesn't overflow the section */
+    border: 1px solid var(--border);
 }
 
 /* Table-based grid styling */
@@ -163,6 +173,9 @@ section {
     table-layout: fixed;
     border-spacing: 0;
     empty-cells: show;
+    width: auto;
+    /* Allow table to grow beyond container width */
+    margin: 0;
 }
 
 .pattern-table th,
@@ -176,6 +189,12 @@ section {
 .pattern-table .corner-cell {
     width: 2em;
     border: none;
+    position: sticky;
+    left: 0;
+    top: 0;
+    background-color: var(--section-bg);
+    z-index: 20;
+    /* Higher than other sticky elements */
 }
 
 .pattern-table .column-header {
@@ -186,11 +205,21 @@ section {
     font-weight: normal;
     border: none;
     padding-bottom: 0.25rem;
+    position: sticky;
+    top: 0;
+    background-color: var(--section-bg);
+    z-index: 10;
 }
 
 .pattern-table .color-header {
     width: 2em;
     border: none;
+    position: sticky;
+    right: 0;
+    top: 0;
+    background-color: var(--section-bg);
+    z-index: 20;
+    /* Higher than other sticky elements */
 }
 
 .pattern-table .row-label {
@@ -200,6 +229,10 @@ section {
     font-size: 0.8rem;
     padding-right: 0.5rem;
     border: none;
+    position: sticky;
+    left: 0;
+    background-color: var(--section-bg);
+    z-index: 10;
 }
 
 .grid-cell {
@@ -215,7 +248,12 @@ section {
     position: relative;
     /* Force square aspect ratio */
     aspect-ratio: 1/1;
-    line-height: 22px; /* height - border */
+    line-height: 22px;
+    /* height - border */
+    min-width: 24px;
+    /* Ensure cells don't shrink */
+    min-height: 24px;
+    box-sizing: border-box;
 }
 
 .grid-cell.top-row {
@@ -227,6 +265,10 @@ section {
     height: 24px;
     padding-left: 0.25rem;
     border: none;
+    position: sticky;
+    right: 0;
+    background-color: var(--section-bg);
+    z-index: 10;
 }
 
 .color-select {
@@ -283,26 +325,29 @@ section {
         font-size: 0.9rem;
     }
 
+    /* Keep cell size consistent even on mobile */
     .grid-cell {
-        width: 20px;
-        height: 20px;
-        line-height: 18px; /* height - border */
+        width: 24px;
+        height: 24px;
+        line-height: 22px;
+        min-width: 24px;
+        min-height: 24px;
     }
-    
+
     .pattern-table .column-header {
-        width: 20px;
+        width: 24px;
     }
-    
+
     .pattern-table .row-label {
-        height: 20px;
+        height: 24px;
     }
-    
+
     .row-color-cell {
-        height: 20px;
+        height: 24px;
     }
-    
+
     .color-select {
-        height: 20px;
-        width: 32px;
+        height: 24px;
+        width: 36px;
     }
 }
