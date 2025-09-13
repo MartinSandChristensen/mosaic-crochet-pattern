@@ -6,33 +6,42 @@ const { createApp } = Vue;
 createApp({
     data() {
         return {
-            // Constants for grid size limits
             MIN_WIDTH: 4,
             MIN_HEIGHT: 3,
             MAX_WIDTH: 300,
             MAX_HEIGHT: 300,
 
-            // Default grid size
             gridWidth: 10,
             gridHeight: 10,
 
-            // Color palette - start with default grey and white
             palette: [
-                { value: '#FFFFFF' }, // White
-                { value: '#CCCCCC' }, // Grey
+                { value: '#FFFFFF' },
+                { value: '#CCCCCC' },
             ],
 
-            // Grid cells data
             cells: [],
-
-            // Row colors (index of palette color for each row)
             rowColors: [],
-
-            // Error message
             errorMessage: '',
+            previousColorValue: null,
 
-            // Store the previous color value before change for validation
-            previousColorValue: null
+            // Use unique name pattern for default design name
+            currentDesignName: (() => {
+                let baseName = `New Design ${new Date().toLocaleDateString()}`;
+                let uniqueName = baseName;
+                let suffix = 1;
+                // savedDesigns is not available yet, so just use baseName for now
+                return uniqueName;
+            })(),
+            tempDesignName: (() => {
+                let baseName = `New Design ${new Date().toLocaleDateString()}`;
+                let uniqueName = baseName;
+                let suffix = 1;
+                return uniqueName;
+            })(),
+            savedDesigns: [],
+            showSaveDialog: false,
+            newDesignName: '',
+            deleteDisabled: false
         };
     },
 
@@ -44,8 +53,20 @@ createApp({
     },
 
     created() {
-        // Initialize the grid
-        this.initializeGrid();
+        // Load list of saved designs
+        this.loadSavedDesignsList();
+
+        // Try to load the most recent design, or initialize a new grid
+        if (!this.loadLastDesign()) {
+            this.initializeGrid();
+            // Add initial design to savedDesigns if not present
+            if (!this.savedDesigns.includes(this.currentDesignName)) {
+                this.savedDesigns.push(this.currentDesignName);
+                localStorage.setItem('mosaic_saved_designs', JSON.stringify(this.savedDesigns));
+                // Also save the initial design
+                this.saveDesign(this.currentDesignName, true);
+            }
+        }
     },
 
     mounted() {
@@ -53,6 +74,11 @@ createApp({
         this.$nextTick(() => {
             this.updateColorSelectStyles();
         });
+
+        // Auto-save the current design when changes are made
+        this.setupAutoSave();
+        // Keep tempDesignName in sync with currentDesignName
+        this.tempDesignName = this.currentDesignName;
     },
 
     methods: {
@@ -316,6 +342,357 @@ createApp({
                     }
                 }
             });
+        },
+
+        // PERSISTENCE METHODS
+
+        // Setup auto-save functionality
+        setupAutoSave() {
+            // Using Vue's watch functionality to detect changes
+            const watchOptions = { deep: true };
+
+            // Watch for changes in data that should trigger saves
+            this.$watch('cells', () => this.autoSave(), watchOptions);
+            this.$watch('palette', () => this.autoSave(), watchOptions);
+            this.$watch('rowColors', () => this.autoSave(), watchOptions);
+            this.$watch('gridWidth', () => this.autoSave());
+            this.$watch('gridHeight', () => this.autoSave());
+        },
+
+        // Auto-save current design
+        autoSave() {
+            this.saveDesign(this.currentDesignName, true);
+        },
+
+        // Save the current design
+        saveDesign(name, isAutoSave = false) {
+            try {
+                // Create design object to save
+                const design = {
+                    name: name,
+                    timestamp: Date.now(),
+                    data: {
+                        gridWidth: this.gridWidth,
+                        gridHeight: this.gridHeight,
+                        palette: this.palette,
+                        cells: this.cells,
+                        rowColors: this.rowColors
+                    }
+                };
+
+                // Save to localStorage
+                localStorage.setItem(`mosaic_design_${name}`, JSON.stringify(design));
+
+                // Update current design name
+                this.currentDesignName = name;
+
+                // Update designs list if this is a new design
+                if (!this.savedDesigns.includes(name)) {
+                    this.savedDesigns.push(name);
+                    localStorage.setItem('mosaic_saved_designs', JSON.stringify(this.savedDesigns));
+                }
+
+                // Save the last used design name
+                localStorage.setItem('mosaic_last_design', name);
+
+                if (!isAutoSave) {
+                    this.errorMessage = `Design "${name}" saved successfully!`;
+                    setTimeout(() => this.errorMessage = '', 3000);
+                }
+            } catch (error) {
+                console.error('Error saving design:', error);
+                this.errorMessage = 'Failed to save design. Please try again.';
+                setTimeout(() => this.errorMessage = '', 3000);
+            }
+        },
+
+        // Save the current design with a new name
+        saveDesignAs() {
+            if (!this.newDesignName.trim()) {
+                this.errorMessage = 'Please enter a design name';
+                setTimeout(() => this.errorMessage = '', 3000);
+                return;
+            }
+
+            this.saveDesign(this.newDesignName.trim());
+            this.showSaveDialog = false;
+            this.newDesignName = '';
+        },
+
+        // Load a specific design
+        loadDesign(name) {
+            try {
+                const designJson = localStorage.getItem(`mosaic_design_${name}`);
+
+                if (!designJson) {
+                    this.errorMessage = `Design "${name}" not found`;
+                    setTimeout(() => this.errorMessage = '', 3000);
+                    return false;
+                }
+
+                const design = JSON.parse(designJson);
+
+                // Load the design data
+                this.gridWidth = design.data.gridWidth;
+                this.gridHeight = design.data.gridHeight;
+                this.palette = design.data.palette;
+                this.cells = design.data.cells;
+                this.rowColors = design.data.rowColors;
+
+                // Update current design name
+                this.currentDesignName = name;
+                this.tempDesignName = name;
+
+                // Save as last used design
+                localStorage.setItem('mosaic_last_design', name);
+
+                this.errorMessage = `Design "${name}" loaded successfully!`;
+                setTimeout(() => this.errorMessage = '', 3000);
+
+                return true;
+            } catch (error) {
+                console.error('Error loading design:', error);
+                this.errorMessage = 'Failed to load design. The saved data might be corrupted.';
+                setTimeout(() => this.errorMessage = '', 3000);
+                return false;
+            }
+        },
+
+        // Load the last used design
+        loadLastDesign() {
+            const lastDesign = localStorage.getItem('mosaic_last_design');
+            if (lastDesign) {
+                return this.loadDesign(lastDesign);
+            }
+            return false;
+        },
+
+        // Delete a saved design
+        deleteDesign(name) {
+            if (this.deleteDisabled) return;
+            this.deleteDisabled = true;
+            setTimeout(() => { this.deleteDisabled = false; }, 500);
+            try {
+                // Remove from localStorage
+                localStorage.removeItem(`mosaic_design_${name}`);
+
+                // Update the saved designs list
+                const index = this.savedDesigns.indexOf(name);
+                if (index !== -1) {
+                    this.savedDesigns.splice(index, 1);
+                    localStorage.setItem('mosaic_saved_designs', JSON.stringify(this.savedDesigns));
+                }
+
+                // If current design was deleted, update the name
+                let shouldLoadTop = false;
+                if (this.currentDesignName === name) {
+                    shouldLoadTop = true;
+                    let baseName = `New Design ${new Date().toLocaleDateString()}`;
+                    let uniqueName = baseName;
+                    let suffix = 1;
+                    while (this.savedDesigns.includes(uniqueName)) {
+                        uniqueName = `${baseName} (${suffix})`;
+                        suffix++;
+                    }
+                    this.currentDesignName = uniqueName;
+                    this.tempDesignName = uniqueName;
+                }
+
+                // If this was the last design, update that too
+                if (localStorage.getItem('mosaic_last_design') === name) {
+                    if (this.savedDesigns.length > 0) {
+                        localStorage.setItem('mosaic_last_design', this.savedDesigns[0]);
+                    } else {
+                        localStorage.removeItem('mosaic_last_design');
+                    }
+                }
+
+                this.errorMessage = `Design "${name}" deleted successfully!`;
+                setTimeout(() => this.errorMessage = '', 3000);
+
+                setTimeout(() => {
+                    this.errorMessage = '';
+                    if (shouldLoadTop && this.savedDesigns.length > 0) {
+                        this.loadDesign(this.savedDesigns[0]);
+                    }
+                }, 500);
+
+                return true;
+            } catch (error) {
+                console.error('Error deleting design:', error);
+                this.errorMessage = 'Failed to delete design. Please try again.';
+                setTimeout(() => this.errorMessage = '', 3000);
+                return false;
+            }
+        },
+
+        // Load the list of saved designs
+        loadSavedDesignsList() {
+            try {
+                const savedDesignsJson = localStorage.getItem('mosaic_saved_designs');
+                if (savedDesignsJson) {
+                    this.savedDesigns = JSON.parse(savedDesignsJson);
+                }
+            } catch (error) {
+                console.error('Error loading saved designs list:', error);
+                this.savedDesigns = [];
+            }
+        },
+
+        // Export the current design as a JSON file for download
+        exportDesign() {
+            try {
+                const design = {
+                    name: this.currentDesignName,
+                    timestamp: Date.now(),
+                    data: {
+                        gridWidth: this.gridWidth,
+                        gridHeight: this.gridHeight,
+                        palette: this.palette,
+                        cells: this.cells,
+                        rowColors: this.rowColors
+                    }
+                };
+
+                // Create blob and download link
+                const dataStr = JSON.stringify(design, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+
+                // Create a download link and trigger it
+                const downloadLink = document.createElement('a');
+                downloadLink.href = URL.createObjectURL(blob);
+                downloadLink.download = `${this.currentDesignName.replace(/\s+/g, '_')}.json`;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+
+                this.errorMessage = 'Design exported successfully!';
+                setTimeout(() => this.errorMessage = '', 3000);
+            } catch (error) {
+                console.error('Error exporting design:', error);
+                this.errorMessage = 'Failed to export design. Please try again.';
+                setTimeout(() => this.errorMessage = '', 3000);
+            }
+        },
+
+        // Import a design from a JSON file
+        importDesign(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const design = JSON.parse(e.target.result);
+
+                    // Basic validation
+                    if (!design.data || !design.data.gridWidth || !design.data.palette) {
+                        throw new Error('Invalid design file format');
+                    }
+
+                    // Load the design data
+                    this.gridWidth = design.data.gridWidth;
+                    this.gridHeight = design.data.gridHeight;
+                    this.palette = design.data.palette;
+                    this.cells = design.data.cells;
+                    this.rowColors = design.data.rowColors;
+
+                    // Set design name (add "imported" if it already exists)
+                    let importName = design.name || 'Imported Design';
+                    if (this.savedDesigns.includes(importName)) {
+                        importName = `${importName} (Imported ${new Date().toLocaleDateString()})`;
+                    }
+                    this.currentDesignName = importName;
+
+                    // Save the imported design
+                    this.saveDesign(importName);
+
+                    this.errorMessage = 'Design imported successfully!';
+                    setTimeout(() => this.errorMessage = '', 3000);
+                } catch (error) {
+                    console.error('Error importing design:', error);
+                    this.errorMessage = 'Failed to import design. The file might be corrupted or invalid.';
+                    setTimeout(() => this.errorMessage = '', 3000);
+                }
+
+                // Reset file input
+                event.target.value = '';
+            };
+
+            reader.readAsText(file);
+        },
+
+        // Create a new blank design
+        newDesign() {
+            // Confirm if current design has changes that might be lost
+            if (confirm('Create a new design? Any unsaved changes to the current design will be automatically saved.')) {
+                // Auto-save current design first
+                this.autoSave();
+
+                // Reset to default values
+                this.gridWidth = 10;
+                this.gridHeight = 10;
+                this.palette = [
+                    { value: '#FFFFFF' }, // White
+                    { value: '#CCCCCC' }, // Grey
+                ];
+
+                // Generate a new unique name
+                let baseName = `New Design ${new Date().toLocaleDateString()}`;
+                let uniqueName = baseName;
+                let suffix = 1;
+                while (this.savedDesigns.includes(uniqueName)) {
+                    uniqueName = `${baseName} (${suffix})`;
+                    suffix++;
+                }
+                this.currentDesignName = uniqueName;
+                this.tempDesignName = uniqueName;
+
+                // Initialize the grid
+                this.initializeGrid();
+
+                // Save the new design
+                this.autoSave();
+            }
+        },
+
+        // Handle blur event for design name input
+        onDesignNameBlur() {
+            // Only update if the name is different
+            if (this.tempDesignName !== this.currentDesignName) {
+                // Check uniqueness
+                if (
+                    this.savedDesigns.includes(this.tempDesignName) &&
+                    this.tempDesignName !== this.currentDesignName
+                ) {
+                    this.errorMessage = 'Design name already exists. Please choose a unique name.';
+                    this.$nextTick(() => {
+                        if (this.$refs.designNameInput) {
+                            this.$refs.designNameInput.focus();
+                            this.$refs.designNameInput.select();
+                        }
+                    });
+                    return;
+                }
+                // Update the name in savedDesigns
+                const idx = this.savedDesigns.indexOf(this.currentDesignName);
+                if (idx !== -1) {
+                    this.savedDesigns.splice(idx, 1, this.tempDesignName);
+                    localStorage.setItem('mosaic_saved_designs', JSON.stringify(this.savedDesigns));
+                }
+                // Also update the design in localStorage
+                const oldKey = `mosaic_design_${this.currentDesignName}`;
+                const newKey = `mosaic_design_${this.tempDesignName}`;
+                const designJson = localStorage.getItem(oldKey);
+                if (designJson) {
+                    localStorage.setItem(newKey, designJson);
+                    localStorage.removeItem(oldKey);
+                }
+                // Update last used design name
+                localStorage.setItem('mosaic_last_design', this.tempDesignName);
+                this.currentDesignName = this.tempDesignName;
+            }
         }
+
     }
 }).mount('#app');

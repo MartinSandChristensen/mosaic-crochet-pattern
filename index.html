@@ -13,6 +13,7 @@
     <div id="app">
         <header>
             <h1>Mosaic Crochet Pattern Designer</h1>
+            <div class="design-name">{{ currentDesignName }}</div>
         </header>
 
         <!-- Palette Section -->
@@ -29,6 +30,56 @@
                 <button @click="addColor" class="add-color-btn">+ Add Color</button>
             </div>
             <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+        </section>
+
+        <!-- Design Management -->
+        <section class="design-management">
+            <h2>Design Management</h2>
+            <!-- Editable Design Name -->
+            <div class="edit-design-name-row">
+                <label for="edit-design-name" class="edit-design-name-label">Design Name:</label>
+                <input id="edit-design-name" type="text" v-model="tempDesignName" class="edit-design-name-input"
+                    @blur="onDesignNameBlur" ref="designNameInput" />
+            </div>
+            <div class="button-group">
+                <button @click="newDesign" class="action-btn">New Design</button>
+                <button @click="showSaveDialog = true" class="action-btn">Save As...</button>
+                <button @click="exportDesign" class="action-btn">Export</button>
+
+                <!-- File input hidden by default, triggered by Import button -->
+                <label class="action-btn file-input-label">
+                    Import
+                    <input type="file" @change="importDesign" accept=".json" class="file-input" />
+                </label>
+
+                <!-- Dropdown for loading saved designs -->
+                <select @change="loadDesign($event.target.value)" class="design-select" :value="currentDesignName">
+                    <option disabled value="">Load Design</option>
+                    <option v-for="design in savedDesigns" :key="design" :value="design"
+                        :disabled="design === currentDesignName">
+                        {{ design }}
+                    </option>
+                </select>
+
+                <!-- Delete current design -->
+                <button @click="deleteDesign(currentDesignName)" class="action-btn danger"
+                    v-if="savedDesigns.includes(currentDesignName)">
+                    Delete Current Design
+                </button>
+            </div>
+
+            <!-- Save As Dialog -->
+            <div v-if="showSaveDialog" class="save-dialog">
+                <div class="save-dialog-content">
+                    <h3>Save Design As</h3>
+                    <input type="text" v-model="newDesignName" placeholder="Design Name" class="design-name-input"
+                        @keyup.enter="saveDesignAs" />
+                    <div class="dialog-buttons">
+                        <button @click="saveDesignAs" class="action-btn">Save</button>
+                        <button @click="showSaveDialog = false" class="action-btn secondary">Cancel</button>
+                    </div>
+                </div>
+            </div>
         </section>
 
         <!-- Grid Controls -->
