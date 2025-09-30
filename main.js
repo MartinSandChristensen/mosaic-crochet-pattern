@@ -45,7 +45,12 @@ createApp({
             savedDesigns: [],
             showSaveDialog: false,
             newDesignName: '',
-            deleteDisabled: false
+            deleteDisabled: false,
+
+            // PDF Export options
+            showPdfExportDialog: false,
+            pdfPaperFormat: 'a4',
+            pdfOrientation: 'portrait'
         };
     },
 
@@ -387,8 +392,8 @@ createApp({
                 return;
             }
 
-            // Place indicator at the top of the specified row (from the bottom)
-            const internalRowIndex = this.gridHeight - row;
+            // Convert user row number (1-based from bottom) to internal row index (0-based from bottom)
+            const internalRowIndex = row - 1;
 
             // Check if this indicator already exists
             if (this.horizontalRepetitionIndicators.includes(internalRowIndex)) {
@@ -792,6 +797,153 @@ createApp({
                 // Update last used design name
                 localStorage.setItem('mosaic_last_design', this.tempDesignName);
                 this.currentDesignName = this.tempDesignName;
+            }
+        },
+
+        // Export the current design as a PDF file
+        exportToPdf() {
+            try {
+                const { jsPDF } = window.jspdf;
+
+                // Paper format dimensions in mm
+                const paperSizes = {
+                    letter: { width: 215.9, height: 279.4 },
+                    a4: { width: 210, height: 297 },
+                    legal: { width: 215.9, height: 355.6 },
+                    tabloid: { width: 279.4, height: 431.8 },
+                    a3: { width: 297, height: 420 }
+                };
+
+                const paperSize = paperSizes[this.pdfPaperFormat];
+                const isLandscape = this.pdfOrientation === 'landscape';
+
+                const pageWidth = isLandscape ? paperSize.height : paperSize.width;
+                const pageHeight = isLandscape ? paperSize.width : paperSize.height;
+
+                // Create new PDF document
+                const pdf = new jsPDF({
+                    orientation: this.pdfOrientation,
+                    unit: 'mm',
+                    format: this.pdfPaperFormat
+                });
+
+                // Set up margins and dimensions
+                const margin = 20;
+                const contentWidth = pageWidth - (2 * margin);
+                const contentHeight = pageHeight - (2 * margin);
+
+                // Title settings
+                const titleHeight = 15;
+                const titleGap = 10;
+
+                // Grid area settings
+                const gridStartY = margin + titleHeight + titleGap;
+                const availableGridHeight = contentHeight - titleHeight - titleGap - 20; // 20mm for numbers/labels
+
+                // Calculate cell size to fit the grid optimally
+                const maxCellWidth = (contentWidth - 40) / this.gridWidth; // 40mm for row numbers and spacing
+                const maxCellHeight = availableGridHeight / this.gridHeight;
+                const cellSize = Math.min(maxCellWidth, maxCellHeight, 8); // Max 8mm per cell
+
+                // Center the grid on the page
+                const gridWidth = this.gridWidth * cellSize;
+                const gridHeight = this.gridHeight * cellSize;
+                const gridStartX = margin + (contentWidth - gridWidth - 20) / 2; // 20mm for row numbers
+
+                // Add title
+                pdf.setFontSize(16);
+                pdf.setFont('helvetica', 'bold');
+                const titleWidth = pdf.getTextWidth(this.currentDesignName);
+                const titleX = (pageWidth - titleWidth) / 2;
+                pdf.text(this.currentDesignName, titleX, margin + 10);
+
+                // Add column numbers
+                pdf.setFontSize(8);
+                pdf.setFont('helvetica', 'normal');
+                for (let col = 0; col < this.gridWidth; col++) {
+                    const x = gridStartX + (col * cellSize) + (cellSize / 2);
+                    const y = gridStartY - 2;
+                    pdf.text((col + 1).toString(), x, y, { align: 'center' });
+                }
+
+                // Draw grid and content
+                for (let row = 0; row < this.gridHeight; row++) {
+                    // Add row number (from bottom to top)
+                    const rowNumber = this.gridHeight - row;
+                    const rowY = gridStartY + (row * cellSize) + (cellSize / 2);
+                    pdf.text(rowNumber.toString(), gridStartX - 5, rowY + 2, { align: 'right' });
+
+                    for (let col = 0; col < this.gridWidth; col++) {
+                        const cellIndex = row * this.gridWidth + col;
+                        const cell = this.cells[cellIndex];
+
+                        const x = gridStartX + (col * cellSize);
+                        const y = gridStartY + (row * cellSize);
+
+                        // Get cell color
+                        const cellRow = row;
+                        let colorIndex = this.rowColors[cellRow];
+
+                        // Check if there's an arrow from the cell above
+                        if (cellRow > 0) {
+                            const cellAboveIndex = (cellRow - 1) * this.gridWidth + col;
+                            if (cellAboveIndex >= 0 && this.cells[cellAboveIndex].toggled) {
+                                colorIndex = this.rowColors[cellRow - 1];
+                            }
+                        }
+
+                        const color = this.palette[colorIndex].value;
+
+                        // Convert hex color to RGB
+                        const r = parseInt(color.substr(1, 2), 16);
+                        const g = parseInt(color.substr(3, 2), 16);
+                        const b = parseInt(color.substr(5, 2), 16);
+
+                        // Fill cell with color
+                        pdf.setFillColor(r, g, b);
+                        pdf.rect(x, y, cellSize, cellSize, 'F');
+
+                        // Draw cell border
+                        pdf.setDrawColor(0, 0, 0);
+                        pdf.setLineWidth(0.1);
+                        pdf.rect(x, y, cellSize, cellSize, 'S');
+
+                        // Add arrow if cell is toggled
+                        if (cell.toggled) {
+                            pdf.setFontSize(Math.max(6, cellSize * 0.6));
+                            pdf.setTextColor(0, 0, 0);
+                            pdf.text('↓', x + (cellSize / 2), y + (cellSize * 0.7), { align: 'center' });
+                        }
+
+                        // Draw repetition indicators
+                        pdf.setLineWidth(1.0);
+
+                        // Vertical repetition indicator (after this column)
+                        if (this.verticalRepetitionIndicators.includes(col)) {
+                            pdf.line(x + cellSize, y, x + cellSize, y + cellSize);
+                        }
+
+                        // Horizontal repetition indicator (after this row from bottom)
+                        const bottomRowIndex = this.gridHeight - row - 1;
+                        if (this.horizontalRepetitionIndicators.includes(bottomRowIndex)) {
+                            pdf.line(x, y, x + cellSize, y);
+                        }
+                    }
+                }
+
+                // Save the PDF
+                const fileName = `${this.currentDesignName.replace(/\s+/g, '_')}_pattern.pdf`;
+                pdf.save(fileName);
+
+                // Close dialog and show success message
+                this.showPdfExportDialog = false;
+                this.errorMessage = 'PDF exported successfully!';
+                setTimeout(() => this.errorMessage = '', 3000);
+
+            } catch (error) {
+                console.error('Error exporting PDF:', error);
+                this.errorMessage = 'Failed to export PDF. Please try again.';
+                setTimeout(() => this.errorMessage = '', 3000);
             }
         }
 

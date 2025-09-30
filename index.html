@@ -44,7 +44,8 @@
             <div class="button-group">
                 <button @click="newDesign" class="action-btn">New Design</button>
                 <button @click="showSaveDialog = true" class="action-btn">Save As...</button>
-                <button @click="exportDesign" class="action-btn">Export</button>
+                <button @click="exportDesign" class="action-btn">Export JSON</button>
+                <button @click="showPdfExportDialog = true" class="action-btn">Export PDF</button>
 
                 <!-- File input hidden by default, triggered by Import button -->
                 <label class="action-btn file-input-label">
@@ -77,6 +78,36 @@
                     <div class="dialog-buttons">
                         <button @click="saveDesignAs" class="action-btn">Save</button>
                         <button @click="showSaveDialog = false" class="action-btn secondary">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PDF Export Dialog -->
+            <div v-if="showPdfExportDialog" class="save-dialog">
+                <div class="save-dialog-content">
+                    <h3>Export to PDF</h3>
+                    <div class="pdf-export-options">
+                        <div class="option-group">
+                            <label for="paper-format">Paper Format:</label>
+                            <select id="paper-format" v-model="pdfPaperFormat" class="pdf-select">
+                                <option value="letter">Letter (8.5" × 11")</option>
+                                <option value="a4">A4 (210 × 297 mm)</option>
+                                <option value="legal">Legal (8.5" × 14")</option>
+                                <option value="tabloid">Tabloid (11" × 17")</option>
+                                <option value="a3">A3 (297 × 420 mm)</option>
+                            </select>
+                        </div>
+                        <div class="option-group">
+                            <label for="paper-orientation">Orientation:</label>
+                            <select id="paper-orientation" v-model="pdfOrientation" class="pdf-select">
+                                <option value="portrait">Portrait</option>
+                                <option value="landscape">Landscape</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="dialog-buttons">
+                        <button @click="exportToPdf" class="action-btn">Export PDF</button>
+                        <button @click="showPdfExportDialog = false" class="action-btn secondary">Cancel</button>
                     </div>
                 </div>
             </div>
@@ -126,7 +157,7 @@
                             <td v-for="col in gridWidth" :key="col" :class="{ 
                                     'grid-cell': true, 
                                     'top-row': row === 1,
-                                    'horizontal-repeat-border-top': horizontalRepetitionIndicators.includes(row - 1),
+                                    'horizontal-repeat-border-top': horizontalRepetitionIndicators.includes(gridHeight - row),
                                     'vertical-repeat-border-right': verticalRepetitionIndicators.includes(col - 1)
                                 }" :style="getCellStyle(cells[(row-1) * gridWidth + (col-1)])"
                                 @click="toggleCell((row-1) * gridWidth + (col-1))">
@@ -169,7 +200,7 @@
                     <ul>
                         <li v-for="(rowIndex, index) in horizontalRepetitionIndicators" :key="'h'+index"
                             class="indicator-item">
-                            After row {{ gridHeight - rowIndex }}
+                            After row {{ rowIndex + 1 }}
                             <button @click="removeHorizontalIndicator(index)" class="remove-indicator-btn">✕</button>
                         </li>
                     </ul>
@@ -192,6 +223,8 @@
 
     <!-- Vue 3 via CDN (no build tools needed) -->
     <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js" crossorigin="anonymous"></script>
+    <!-- jsPDF library for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <!-- Your app code -->
     <script src="./main.js"></script>
 </body>
