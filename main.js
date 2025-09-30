@@ -543,9 +543,9 @@ createApp({
                 this.cells = design.data.cells;
                 this.rowColors = design.data.rowColors;
 
-                // Load repetition indicators (handling backward compatibility)
-                this.horizontalRepetitionIndicators = design.data.horizontalRepetitionIndicators || [];
-                this.verticalRepetitionIndicators = design.data.verticalRepetitionIndicators || [];
+                // Load repetition indicators
+                this.horizontalRepetitionIndicators = design.data.horizontalRepetitionIndicators;
+                this.verticalRepetitionIndicators = design.data.verticalRepetitionIndicators;
 
                 // Update current design name
                 this.currentDesignName = name;
@@ -581,9 +581,9 @@ createApp({
                 this.cells = design.data.cells;
                 this.rowColors = design.data.rowColors;
 
-                // Load repetition indicators (handling backward compatibility)
-                this.horizontalRepetitionIndicators = design.data.horizontalRepetitionIndicators || [];
-                this.verticalRepetitionIndicators = design.data.verticalRepetitionIndicators || [];
+                // Load repetition indicators
+                this.horizontalRepetitionIndicators = design.data.horizontalRepetitionIndicators;
+                this.verticalRepetitionIndicators = design.data.verticalRepetitionIndicators;
 
                 // Update current design name
                 this.currentDesignName = name;
@@ -745,9 +745,9 @@ createApp({
                     this.cells = design.data.cells;
                     this.rowColors = design.data.rowColors;
 
-                    // Load repetition indicators (handling backward compatibility)
-                    this.horizontalRepetitionIndicators = design.data.horizontalRepetitionIndicators || [];
-                    this.verticalRepetitionIndicators = design.data.verticalRepetitionIndicators || [];
+                    // Load repetition indicators
+                    this.horizontalRepetitionIndicators = design.data.horizontalRepetitionIndicators;
+                    this.verticalRepetitionIndicators = design.data.verticalRepetitionIndicators;
 
                     // Set design name (add "imported" if it already exists)
                     let importName = design.name || 'Imported Design';
