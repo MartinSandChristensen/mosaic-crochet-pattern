@@ -65,15 +65,19 @@ createApp({
         // Load list of saved designs
         this.loadSavedDesignsList();
 
-        // Try to load the most recent design, or initialize a new grid
+        // Try to load the most recent design, or try to load current design by name, or initialize a new grid
         if (!this.loadLastDesign()) {
-            this.initializeGrid();
-            // Add initial design to savedDesigns if not present
-            if (!this.savedDesigns.includes(this.currentDesignName)) {
-                this.savedDesigns.push(this.currentDesignName);
-                localStorage.setItem('mosaic_saved_designs', JSON.stringify(this.savedDesigns));
-                // Also save the initial design
-                this.saveDesign(this.currentDesignName, true);
+            // If loading last design failed, try to load the current design by name (silently)
+            if (!this.loadDesignSilent(this.currentDesignName)) {
+                // If that also failed, initialize a new grid
+                this.initializeGrid();
+                // Add initial design to savedDesigns if not present
+                if (!this.savedDesigns.includes(this.currentDesignName)) {
+                    this.savedDesigns.push(this.currentDesignName);
+                    localStorage.setItem('mosaic_saved_designs', JSON.stringify(this.savedDesigns));
+                    // Also save the initial design
+                    this.saveDesign(this.currentDesignName, true);
+                }
             }
         }
     },
@@ -521,6 +525,42 @@ createApp({
             this.newDesignName = '';
         },
 
+        // Load a specific design (internal method without error messages)
+        loadDesignSilent(name) {
+            try {
+                const designJson = localStorage.getItem(`mosaic_design_${name}`);
+
+                if (!designJson) {
+                    return false;
+                }
+
+                const design = JSON.parse(designJson);
+
+                // Load the design data
+                this.gridWidth = design.data.gridWidth;
+                this.gridHeight = design.data.gridHeight;
+                this.palette = design.data.palette;
+                this.cells = design.data.cells;
+                this.rowColors = design.data.rowColors;
+
+                // Load repetition indicators (handling backward compatibility)
+                this.horizontalRepetitionIndicators = design.data.horizontalRepetitionIndicators || [];
+                this.verticalRepetitionIndicators = design.data.verticalRepetitionIndicators || [];
+
+                // Update current design name
+                this.currentDesignName = name;
+                this.tempDesignName = name;
+
+                // Save as last used design
+                localStorage.setItem('mosaic_last_design', name);
+
+                return true;
+            } catch (error) {
+                console.error('Error loading design:', error);
+                return false;
+            }
+        },
+
         // Load a specific design
         loadDesign(name) {
             try {
@@ -656,7 +696,9 @@ createApp({
                         gridHeight: this.gridHeight,
                         palette: this.palette,
                         cells: this.cells,
-                        rowColors: this.rowColors
+                        rowColors: this.rowColors,
+                        horizontalRepetitionIndicators: this.horizontalRepetitionIndicators,
+                        verticalRepetitionIndicators: this.verticalRepetitionIndicators
                     }
                 };
 
@@ -702,6 +744,10 @@ createApp({
                     this.palette = design.data.palette;
                     this.cells = design.data.cells;
                     this.rowColors = design.data.rowColors;
+
+                    // Load repetition indicators (handling backward compatibility)
+                    this.horizontalRepetitionIndicators = design.data.horizontalRepetitionIndicators || [];
+                    this.verticalRepetitionIndicators = design.data.verticalRepetitionIndicators || [];
 
                     // Set design name (add "imported" if it already exists)
                     let importName = design.name || 'Imported Design';
