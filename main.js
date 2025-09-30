@@ -956,9 +956,18 @@ createApp({
 
                         // Add arrow if cell is toggled
                         if (cell.toggled) {
-                            pdf.setFontSize(Math.max(6, cellSize * 0.6));
-                            pdf.setTextColor(0, 0, 0);
-                            pdf.text('↓', x + (cellSize / 2), y + (cellSize * 0.7), { align: 'center' });
+                            // Draw a simple down arrow using lines instead of Unicode character
+                            pdf.setDrawColor(0, 0, 0);
+                            pdf.setLineWidth(0.5);
+
+                            const arrowSize = cellSize * 0.3;
+                            const centerX = x + (cellSize / 2);
+                            const centerY = y + (cellSize / 2);
+
+                            // Draw down arrow using three lines forming a triangle
+                            pdf.line(centerX, centerY - arrowSize / 2, centerX, centerY + arrowSize / 2); // Vertical line
+                            pdf.line(centerX, centerY + arrowSize / 2, centerX - arrowSize / 3, centerY + arrowSize / 6); // Left diagonal
+                            pdf.line(centerX, centerY + arrowSize / 2, centerX + arrowSize / 3, centerY + arrowSize / 6); // Right diagonal
                         }
 
                         // Draw repetition indicators
