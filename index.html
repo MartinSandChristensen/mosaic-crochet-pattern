@@ -92,12 +92,18 @@
                 Size: {{ gridWidth }} × {{ gridHeight }}
             </div>
             <div class="button-group">
-                <button @click="addColumnLeft" :disabled="gridWidth >= MAX_WIDTH" title="Expand to the left">&#8592;</button>
-                <button @click="removeColumnLeft" :disabled="gridWidth <= MIN_WIDTH" title="Decrease from the left">&#8594;</button>
-                <button @click="addRowTop" :disabled="gridHeight >= MAX_HEIGHT" title="Expand to the top">&#8593;</button>
-                <button @click="removeRowTop" :disabled="gridHeight <= MIN_HEIGHT" title="Decrease from the top">&#8595;</button>
-                <button @click="addColumnRight" :disabled="gridWidth >= MAX_WIDTH" title="Expand to the right">&#8594;</button>
-                <button @click="removeColumnRight" :disabled="gridWidth <= MIN_WIDTH" title="Decrease from the right">&#8592;</button>
+                <button @click="addColumnLeft" :disabled="gridWidth >= MAX_WIDTH"
+                    title="Expand to the left">&#8592;</button>
+                <button @click="removeColumnLeft" :disabled="gridWidth <= MIN_WIDTH"
+                    title="Decrease from the left">&#8594;</button>
+                <button @click="addRowTop" :disabled="gridHeight >= MAX_HEIGHT"
+                    title="Expand to the top">&#8593;</button>
+                <button @click="removeRowTop" :disabled="gridHeight <= MIN_HEIGHT"
+                    title="Decrease from the top">&#8595;</button>
+                <button @click="addColumnRight" :disabled="gridWidth >= MAX_WIDTH"
+                    title="Expand to the right">&#8594;</button>
+                <button @click="removeColumnRight" :disabled="gridWidth <= MIN_WIDTH"
+                    title="Decrease from the right">&#8592;</button>
             </div>
             <div class="grid-container">
                 <table class="pattern-table">
@@ -117,8 +123,12 @@
                             <td class="row-label">{{ gridHeight - row + 1 }}</td>
 
                             <!-- Grid cells in this row -->
-                            <td v-for="col in gridWidth" :key="col" :class="{ 'grid-cell': true, 'top-row': row === 1 }"
-                                :style="getCellStyle(cells[(row-1) * gridWidth + (col-1)])"
+                            <td v-for="col in gridWidth" :key="col" :class="{ 
+                                    'grid-cell': true, 
+                                    'top-row': row === 1,
+                                    'horizontal-repeat-border-top': horizontalRepetitionIndicators.includes(row - 1),
+                                    'vertical-repeat-border-right': verticalRepetitionIndicators.includes(col - 1)
+                                }" :style="getCellStyle(cells[(row-1) * gridWidth + (col-1)])"
                                 @click="toggleCell((row-1) * gridWidth + (col-1))">
                                 {{ cells[(row-1) * gridWidth + (col-1)].toggled ? '↓' : '' }}
                             </td>
@@ -135,6 +145,47 @@
                         </tr>
                     </tbody>
                 </table>
+            </div>
+        </section>
+
+        <!-- Repetition Indicators Section -->
+        <section class="repetition-indicators-section">
+            <h2>Repetition Indicators</h2>
+            <div class="button-group">
+                <button @click="addHorizontalIndicator" class="action-btn">Add Horizontal Indicator</button>
+                <button @click="addVerticalIndicator" class="action-btn">Add Vertical Indicator</button>
+            </div>
+
+            <!-- Indicators List -->
+            <div class="indicators-container">
+                <div v-if="horizontalRepetitionIndicators.length === 0 && verticalRepetitionIndicators.length === 0"
+                    class="no-indicators">
+                    No repetition indicators added yet
+                </div>
+
+                <!-- Horizontal Indicators List -->
+                <div v-if="horizontalRepetitionIndicators.length > 0" class="indicators-list">
+                    <h3>Horizontal Indicators</h3>
+                    <ul>
+                        <li v-for="(rowIndex, index) in horizontalRepetitionIndicators" :key="'h'+index"
+                            class="indicator-item">
+                            After row {{ gridHeight - rowIndex }}
+                            <button @click="removeHorizontalIndicator(index)" class="remove-indicator-btn">✕</button>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Vertical Indicators List -->
+                <div v-if="verticalRepetitionIndicators.length > 0" class="indicators-list">
+                    <h3>Vertical Indicators</h3>
+                    <ul>
+                        <li v-for="(colIndex, index) in verticalRepetitionIndicators" :key="'v'+index"
+                            class="indicator-item">
+                            After column {{ colIndex + 1 }}
+                            <button @click="removeVerticalIndicator(index)" class="remove-indicator-btn">✕</button>
+                        </li>
+                    </ul>
+                </div>
             </div>
         </section>
     </div>

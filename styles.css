@@ -34,6 +34,7 @@
     --error: #e74c3c;
     --grid-line: #000000;
     --section-bg: #f5f5f5;
+    --repetition-indicator: #000000;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -388,6 +389,15 @@ section {
     cursor: not-allowed;
 }
 
+/* Repetition indicator border styles */
+.grid-cell.vertical-repeat-border-right {
+    border-right: 3px solid var(--repetition-indicator);
+}
+
+.grid-cell.horizontal-repeat-border-top {
+    border-top: 3px solid var(--repetition-indicator);
+}
+
 .row-color-cell {
     width: 2rem;
     height: 24px;
@@ -440,6 +450,60 @@ section {
     opacity: 0.5;
     font-size: 0.6em;
     color: var(--fg);
+}
+
+/* Repetition Indicators Section */
+.repetition-indicators-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.indicators-container {
+    margin-top: 1rem;
+}
+
+.indicators-list {
+    margin-bottom: 1.5rem;
+}
+
+.indicators-list h3 {
+    font-size: 1.1rem;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+
+.indicators-list ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.indicator-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin-bottom: 0.5rem;
+}
+
+.remove-indicator-btn {
+    padding: 0.2rem 0.5rem;
+    background-color: var(--error);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.8rem;
+}
+
+.no-indicators {
+    color: var(--muted);
+    font-style: italic;
+    padding: 1rem 0;
 }
 
 /* Responsive adjustments */

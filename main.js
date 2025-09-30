@@ -24,6 +24,10 @@ createApp({
             errorMessage: '',
             previousColorValue: null,
 
+            // Arrays to store repetition indicators
+            horizontalRepetitionIndicators: [], // Store row indices (after which indicator appears)
+            verticalRepetitionIndicators: [],   // Store column indices (after which indicator appears)
+
             // Use unique name pattern for default design name
             currentDesignName: (() => {
                 let baseName = `New Design ${new Date().toLocaleDateString()}`;
@@ -92,6 +96,10 @@ createApp({
 
             // Initialize row colors alternating between the first two palette colors
             this.rowColors = Array(this.gridHeight).fill().map((_, i) => i % this.palette.length);
+
+            // Initialize repetition indicators as empty arrays
+            this.horizontalRepetitionIndicators = [];
+            this.verticalRepetitionIndicators = [];
         },
 
         // Generate a random color not already in palette
@@ -232,6 +240,9 @@ createApp({
 
             // Add a new row color (cycle through palette)
             this.rowColors.unshift(this.rowColors.length % this.palette.length);
+
+            // Update horizontal repetition indicators indices
+            this.horizontalRepetitionIndicators = this.horizontalRepetitionIndicators.map(index => index + 1);
         },
 
         // Remove a row from the top of the grid
@@ -246,6 +257,11 @@ createApp({
 
             // Remove the row color
             this.rowColors.shift();
+
+            // Update horizontal repetition indicators indices and remove any at row 0
+            this.horizontalRepetitionIndicators = this.horizontalRepetitionIndicators
+                .filter(index => index > 0)  // Remove any at row 0 (which would be at the edge)
+                .map(index => index - 1);    // Adjust remaining indices
         },
 
         // Add a column to the right of the grid
@@ -286,6 +302,11 @@ createApp({
 
             this.cells = newCells;
             this.gridWidth--;
+
+            // Remove any vertical repetition indicators at the rightmost column
+            const lastColumnIndex = this.gridWidth - 1;
+            this.verticalRepetitionIndicators = this.verticalRepetitionIndicators
+                .filter(index => index < lastColumnIndex); // Remove any that would be at the edge
         },
 
         // Add a column to the left of the grid
@@ -309,6 +330,9 @@ createApp({
 
             this.cells = newCells;
             this.gridWidth++;
+
+            // Update vertical repetition indicator indices
+            this.verticalRepetitionIndicators = this.verticalRepetitionIndicators.map(index => index + 1);
         },
 
         // Remove a column from the left of the grid
@@ -326,6 +350,11 @@ createApp({
 
             this.cells = newCells;
             this.gridWidth--;
+
+            // Update vertical repetition indicator indices and remove any at column 0
+            this.verticalRepetitionIndicators = this.verticalRepetitionIndicators
+                .filter(index => index > 0)  // Remove any at column 0 (which would be at the edge)
+                .map(index => index - 1);    // Adjust remaining indices
         },
 
         // Update the color selectors to display the currently selected color
@@ -342,6 +371,72 @@ createApp({
                     }
                 }
             });
+        },
+
+        // REPETITION INDICATOR METHODS
+
+        // Add a horizontal repetition indicator (after a row)
+        addHorizontalIndicator() {
+            // Create a dialog to select which row to add an indicator after
+            const rowIndex = prompt(`Enter row number to add horizontal indicator after (1-${this.gridHeight - 1}):`);
+
+            // Validate input
+            const row = parseInt(rowIndex, 10);
+            if (isNaN(row) || row < 1 || row >= this.gridHeight) {
+                alert(`Please enter a valid row number between 1 and ${this.gridHeight - 1}`);
+                return;
+            }
+
+            // Place indicator at the top of the specified row (from the bottom)
+            const internalRowIndex = this.gridHeight - row;
+
+            // Check if this indicator already exists
+            if (this.horizontalRepetitionIndicators.includes(internalRowIndex)) {
+                alert(`A horizontal indicator already exists after row ${row}`);
+                return;
+            }
+
+            // Add the indicator and sort the array
+            this.horizontalRepetitionIndicators.push(internalRowIndex);
+            this.horizontalRepetitionIndicators.sort((a, b) => a - b);
+        },
+
+        // Add a vertical repetition indicator (after a column)
+        addVerticalIndicator() {
+            // Create a dialog to select which column to add an indicator after
+            const colIndex = prompt(`Enter column number to add vertical indicator after (1-${this.gridWidth - 1}):`);
+
+            // Validate input
+            const col = parseInt(colIndex, 10);
+            if (isNaN(col) || col < 1 || col >= this.gridWidth) {
+                alert(`Please enter a valid column number between 1 and ${this.gridWidth - 1}`);
+                return;
+            }
+
+            // Convert to internal column index (0-based, already matches)
+            const internalColIndex = col - 1;
+
+            // Check if this indicator already exists
+            if (this.verticalRepetitionIndicators.includes(internalColIndex)) {
+                alert(`A vertical indicator already exists after column ${col}`);
+                return;
+            }
+
+            // Add the indicator and sort the array
+            this.verticalRepetitionIndicators.push(internalColIndex);
+            this.verticalRepetitionIndicators.sort((a, b) => a - b);
+        },
+
+        // Remove horizontal indicator
+        removeHorizontalIndicator(index) {
+            // Remove the indicator at the specified index
+            this.horizontalRepetitionIndicators.splice(index, 1);
+        },
+
+        // Remove vertical indicator
+        removeVerticalIndicator(index) {
+            // Remove the indicator at the specified index
+            this.verticalRepetitionIndicators.splice(index, 1);
         },
 
         // PERSISTENCE METHODS
@@ -376,7 +471,9 @@ createApp({
                         gridHeight: this.gridHeight,
                         palette: this.palette,
                         cells: this.cells,
-                        rowColors: this.rowColors
+                        rowColors: this.rowColors,
+                        horizontalRepetitionIndicators: this.horizontalRepetitionIndicators,
+                        verticalRepetitionIndicators: this.verticalRepetitionIndicators
                     }
                 };
 
@@ -438,6 +535,10 @@ createApp({
                 this.palette = design.data.palette;
                 this.cells = design.data.cells;
                 this.rowColors = design.data.rowColors;
+
+                // Load repetition indicators (handling backward compatibility)
+                this.horizontalRepetitionIndicators = design.data.horizontalRepetitionIndicators || [];
+                this.verticalRepetitionIndicators = design.data.verticalRepetitionIndicators || [];
 
                 // Update current design name
                 this.currentDesignName = name;
